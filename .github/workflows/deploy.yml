@@ -33,7 +33,7 @@ jobs:
           set -e
           test -n "$ENV_FILE"
           printf '%s' "$ENV_FILE" > .env
-          chmod 600 .env
+          chmod 644 .env
 
       - name: Upload Files to EC2
         uses: appleboy/scp-action@v0.1.7
@@ -60,6 +60,7 @@ jobs:
             set -e
 
             cd /home/ubuntu/kvickly
+            chmod 600 .env
 
             echo "Logging in to GHCR..."
 
