@@ -1,0 +1,48 @@
+name: Deploy Kvickly Backend
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy to EC2
+        uses: appleboy/ssh-action@v1.2.2
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USERNAME }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          command_timeout: 30m
+          script: |
+            set -e
+
+            cd /home/ubuntu/kvickly
+            git fetch origin main
+            git reset --hard origin/main
+
+            echo "Validating Docker Compose..."
+            sudo docker compose config --quiet
+
+            echo "Building and starting services..."
+            sudo docker compose up -d --build --remove-orphans
+
+            echo "Cleaning old images..."
+            sudo docker image prune -f
+
+            echo "Checking API health..."
+            for attempt in $(seq 1 60); do
+              if curl --fail --silent http://localhost:8080/api/v1/health >/dev/null; then
+                echo "Deployment successful!"
+                sudo docker compose ps
+                exit 0
+              fi
+              sleep 2
+            done
+
+            echo "Deployment failed. App logs:"
+            sudo docker compose logs --tail=150 app
+            exit 1
