@@ -1,48 +1,84 @@
 name: Deploy Kvickly Backend
 
 on:
-  push:
-    branches:
-      - main
+  workflow_run:
+    workflows:
+      - Build Kvickly Backend
+    types:
+      - completed
+
+permissions:
+  contents: read
 
 jobs:
   deploy:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+
     runs-on: ubuntu-latest
+    environment: production
 
     steps:
-      - name: Deploy to EC2
-        uses: appleboy/ssh-action@v1.2.2
+      - name: Checkout Repository
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Prepare Deployment Files
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: |
+          set -e
+          test -n "$ENV_FILE"
+          printf '%s' "$ENV_FILE" > .env
+          chmod 600 .env
+
+      - name: Upload Files to EC2
+        uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USERNAME }}
           key: ${{ secrets.EC2_SSH_KEY }}
-          command_timeout: 30m
+          source: "docker-compose.yml,.env"
+          target: "/home/ubuntu/kvickly"
+
+      - name: Pull and Deploy on EC2
+        uses: appleboy/ssh-action@v1.2.2
+        env:
+          IMAGE_TAG: ${{ github.event.workflow_run.head_sha }}
+          GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
+          GHCR_READ_TOKEN: ${{ secrets.GHCR_READ_TOKEN }}
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USERNAME }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          command_timeout: 15m
+          envs: IMAGE_TAG,GHCR_USERNAME,GHCR_READ_TOKEN
           script: |
             set -e
 
             cd /home/ubuntu/kvickly
-            git fetch origin main
-            git reset --hard origin/main
 
-            echo "Validating Docker Compose..."
-            sudo docker compose config --quiet
+            echo "Logging in to GHCR..."
 
-            echo "Building and starting services..."
-            sudo docker compose up -d --build --remove-orphans
+            printf '%s' "$GHCR_READ_TOKEN" |
+              sudo docker login ghcr.io \
+                -u "$GHCR_USERNAME" \
+                --password-stdin
 
-            echo "Cleaning old images..."
-            sudo docker image prune -f
+            echo "Pulling image..."
 
-            echo "Checking API health..."
-            for attempt in $(seq 1 60); do
-              if curl --fail --silent http://localhost:8080/api/v1/health >/dev/null; then
-                echo "Deployment successful!"
-                sudo docker compose ps
-                exit 0
-              fi
-              sleep 2
-            done
+            sudo IMAGE_TAG="$IMAGE_TAG" docker compose pull app
 
-            echo "Deployment failed. App logs:"
-            sudo docker compose logs --tail=150 app
-            exit 1
+            echo "Deploying application..."
+
+            sudo IMAGE_TAG="$IMAGE_TAG" \
+              docker compose up -d --no-build app
+
+            echo "Cleaning up Docker login..."
+            sudo docker logout ghcr.io
+
+            echo "Deployment complete!"
+            sudo docker compose ps
