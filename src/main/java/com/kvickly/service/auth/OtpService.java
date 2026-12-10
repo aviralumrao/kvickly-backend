@@ -49,7 +49,7 @@ public class OtpService implements OtpServiceIntf {
         redis.delete("otp:attempts:" + phone);
 
         try {
-            smsSender.sendSms(phone, "Your Kvickly verification code is: " + code);
+            smsSender.sendSms(phone, "Welcome to Kvickly, the login otp is " + code);
         } catch (RuntimeException e) {
             redis.delete(List.of(codeKey, cooldownKey));
             throw e;
