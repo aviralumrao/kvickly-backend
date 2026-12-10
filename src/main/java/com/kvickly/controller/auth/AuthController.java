@@ -20,6 +20,8 @@ import java.time.Duration;
 @RequiredArgsConstructor
 public class AuthController {
 
+    private static final String REFRESH_COOKIE = "refreshToken";
+
     private final OtpServiceIntf otpService;
     private final AuthServiceIntf authService;
     private final AppConfigProperties props;
@@ -38,17 +40,43 @@ public class AuthController {
                 request.deviceId(),
                 request.role()
         );
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, refreshCookie(response).toString())
+                .body(response);
+    }
 
-        ResponseCookie cookie = ResponseCookie.from("refreshToken", response.refreshToken())
+    @PostMapping("/refresh")
+    public ResponseEntity<AuthResponseDto> refresh(
+            @CookieValue(value = REFRESH_COOKIE, required = false) String refreshToken) {
+        AuthResponseDto response = authService.refresh(refreshToken);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, refreshCookie(response).toString())
+                .body(response);
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(
+            @CookieValue(value = REFRESH_COOKIE, required = false) String refreshToken) {
+        authService.logout(refreshToken);
+        ResponseCookie cookie = ResponseCookie.from(REFRESH_COOKIE, "")
+                .httpOnly(true)
+                .secure(true)
+                .path("/auth/refresh")
+                .maxAge(Duration.ZERO)
+                .sameSite("Strict")
+                .build();
+        return ResponseEntity.noContent()
+                .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                .build();
+    }
+
+    private ResponseCookie refreshCookie(AuthResponseDto response) {
+        return ResponseCookie.from(REFRESH_COOKIE, response.refreshToken())
                 .httpOnly(true)
                 .secure(props.cookie().refreshSecure())
                 .path("/auth/refresh")
                 .maxAge(Duration.between(response.serverTime(), response.refreshExpiresAt()).getSeconds())
                 .sameSite("Strict")
                 .build();
-
-        return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, cookie.toString())
-                .body(response);
     }
 }
