@@ -5,7 +5,6 @@ import com.kvickly.entity.user.Status;
 import com.kvickly.entity.user.User;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.time.Instant;
-import java.util.UUID;
 
 public record AuthResponseDto(
         String accessToken,
@@ -18,7 +17,6 @@ public record AuthResponseDto(
         UserDto user
 ) {
     public record UserDto(
-            UUID id,
             String phone,
             String name,
             Role role,
@@ -42,7 +40,7 @@ public record AuthResponseDto(
                 refreshExpiresAt,
                 sessionExpiresAt,
                 refreshToken,
-                new UserDto(user.getId(), user.getPhone(), user.getName(), user.getRole(), user.getStatus())
+                new UserDto(user.getPhone(), user.getName(), user.getRole(), user.getStatus())
         );
     }
 }

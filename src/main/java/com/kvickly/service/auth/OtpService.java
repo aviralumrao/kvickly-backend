@@ -44,7 +44,7 @@ public class OtpService implements OtpServiceIntf {
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "OTP_RATE_LIMITED", "Too many OTP requests, try again later");
         }
 
-        String code = String.format("%06d", random.nextInt(1_000_000));
+        String code = String.format("%06d", random.nextInt(1000000));
         redis.opsForValue().set(codeKey, hash(phone, code), ttl);
         redis.delete("otp:attempts:" + phone);
 
