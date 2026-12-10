@@ -1,6 +1,7 @@
 package com.kvickly.service.auth;
 
 import com.kvickly.config.AppConfigProperties;
+import com.kvickly.dto.auth.AuthResponseDto;
 import com.kvickly.entity.auth.RefreshToken;
 import com.kvickly.entity.user.Role;
 import com.kvickly.entity.user.Status;
@@ -18,7 +19,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
@@ -33,11 +33,10 @@ public class AuthService implements AuthServiceIntf {
     private final OtpServiceIntf otpService;
     private final TokenServiceIntf tokenService;
     private final AppConfigProperties props;
-    private final Clock clock;
 
     @Override
     @Transactional
-    public AuthResult verifyAndLogin(String rawPhone, String code, String deviceId, String requestedRole) {
+    public AuthResponseDto verifyAndLogin(String rawPhone, String code, String deviceId, String requestedRole) {
         String phone = Phones.norm(rawPhone);
 
         otpService.verify(phone, code);
@@ -74,7 +73,7 @@ public class AuthService implements AuthServiceIntf {
         UUID familyId = UUID.randomUUID();
         String rawRefreshToken = tokenService.generateRefreshToken();
         String tokenHash = Crypto.sha256(rawRefreshToken);
-        Instant now = clock.instant();
+        Instant now = Instant.now();
         Instant expiresAt = now.plus(Duration.ofDays(props.jwt().refreshExpirationDays()));
 
         RefreshToken refreshToken = new RefreshToken();
@@ -88,6 +87,14 @@ public class AuthService implements AuthServiceIntf {
 
         String accessToken = tokenService.generateAccessToken(user);
 
-        return new AuthResult(accessToken, rawRefreshToken, user);
+        return AuthResponseDto.from(
+                accessToken,
+                rawRefreshToken,
+                now,
+                expiresAt,
+                now.plus(Duration.ofDays(props.jwt().sessionExpirationDays())),
+                props.jwt().expirationMs() / 1_000,
+                user
+        );
     }
 }

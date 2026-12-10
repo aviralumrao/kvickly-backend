@@ -9,7 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.time.OffsetDateTime;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -27,13 +27,13 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID
     void revokeFamily(@Param("familyId") UUID familyId);
 
     @Modifying
-    @Query("UPDATE RefreshToken r SET r.revoked = true WHERE r.userId = :userId")
+    @Query("UPDATE RefreshToken r SET r.revoked = true WHERE r.user.id = :userId")
     void revokeUser(@Param("userId") UUID userId);
 
     @Modifying
-    @Query("UPDATE RefreshToken r SET r.revoked = true WHERE r.userId = :userId AND r.deviceId = :deviceId")
+    @Query("UPDATE RefreshToken r SET r.revoked = true WHERE r.user.id = :userId AND r.deviceId = :deviceId")
     void revokeDevice(@Param("userId") UUID userId, @Param("deviceId") String deviceId);
 
     @Modifying
-    void deleteByExpiresAtBefore(OffsetDateTime threshold);
+    void deleteByExpiresAtBefore(Instant threshold);
 }

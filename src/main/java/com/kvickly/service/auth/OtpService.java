@@ -1,7 +1,6 @@
 package com.kvickly.service.auth;
 
 import com.kvickly.config.AppConfigProperties;
-import com.kvickly.dto.auth.OtpSendResult;
 import com.kvickly.exception.ApiException;
 import com.kvickly.interfaces.auth.OtpServiceIntf;
 import com.kvickly.interfaces.auth.SmsSender;
@@ -15,9 +14,7 @@ import org.springframework.stereotype.Service;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
-import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.List;
 
 @Service
@@ -27,11 +24,10 @@ public class OtpService implements OtpServiceIntf {
     private final StringRedisTemplate redis;
     private final SmsSender smsSender;
     private final AppConfigProperties props;
-    private final Clock clock;
     private final SecureRandom random = new SecureRandom();
 
     @Override
-    public OtpSendResult send(String rawPhone) {
+    public void send(String rawPhone) {
         String phone = Phones.norm(rawPhone);
 
         String codeKey = "otp:code:" + phone;
@@ -49,8 +45,6 @@ public class OtpService implements OtpServiceIntf {
         }
 
         String code = String.format("%06d", random.nextInt(1_000_000));
-        Instant now = clock.instant();
-
         redis.opsForValue().set(codeKey, hash(phone, code), ttl);
         redis.delete("otp:attempts:" + phone);
 
@@ -61,7 +55,6 @@ public class OtpService implements OtpServiceIntf {
             throw e;
         }
 
-        return new OtpSendResult(now, now.plus(ttl), now.plus(cooldown));
     }
 
     @Override

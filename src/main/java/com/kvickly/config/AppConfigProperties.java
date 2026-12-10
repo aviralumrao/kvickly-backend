@@ -13,13 +13,15 @@ public record AppConfigProperties(
     public record Jwt(
             @NotBlank String secret,
             long expirationMs,
-            int refreshExpirationDays
+            int refreshExpirationDays,
+            int sessionExpirationDays
     ) {}
 
     public record Otp(
             @NotBlank String hmacKey,
             long ttlMinutes,
             long cooldownSeconds,
+            long maxAttempts,
             long maxHourly,
             long maxDaily
     ) {}
