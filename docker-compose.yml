@@ -32,7 +32,7 @@ services:
     image: ghcr.io/aviralumrao/kvickly-backend:${IMAGE_TAG:-latest}
     container_name: kvickly-app
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     env_file:
       - .env
     depends_on:
