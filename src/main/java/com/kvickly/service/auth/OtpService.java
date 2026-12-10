@@ -3,6 +3,7 @@ package com.kvickly.service.auth;
 import com.kvickly.config.AppConfigProperties;
 import com.kvickly.dto.auth.OtpSendResult;
 import com.kvickly.exception.ApiException;
+import com.kvickly.interfaces.auth.OtpServiceIntf;
 import com.kvickly.interfaces.auth.SmsSender;
 import com.kvickly.util.Crypto;
 import com.kvickly.util.Phones;
@@ -21,7 +22,7 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
-public class OtpService {
+public class OtpService implements OtpServiceIntf {
 
     private final StringRedisTemplate redis;
     private final SmsSender smsSender;
@@ -29,6 +30,7 @@ public class OtpService {
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
 
+    @Override
     public OtpSendResult send(String rawPhone) {
         String phone = Phones.norm(rawPhone);
 
@@ -62,6 +64,7 @@ public class OtpService {
         return new OtpSendResult(now, now.plus(ttl), now.plus(cooldown));
     }
 
+    @Override
     public void verify(String rawPhone, String code) {
         String phone = Phones.norm(rawPhone);
         String codeKey = "otp:code:" + phone;
