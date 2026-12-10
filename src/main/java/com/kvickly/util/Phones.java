@@ -1,4 +1,4 @@
-package com.kvickly.common.util;
+package com.kvickly.util;
 
 public final class Phones {
 

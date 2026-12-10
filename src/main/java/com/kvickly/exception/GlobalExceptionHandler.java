@@ -1,4 +1,4 @@
-package com.kvickly.common.exception;
+package com.kvickly.exception;
 
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
