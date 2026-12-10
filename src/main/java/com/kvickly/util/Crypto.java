@@ -1,4 +1,4 @@
-package com.kvickly.common.util;
+package com.kvickly.util;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;

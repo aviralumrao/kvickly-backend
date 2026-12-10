@@ -1,4 +1,4 @@
-package com.kvickly.common.exception;
+package com.kvickly.exception;
 
 import lombok.Getter;
 import org.springframework.http.HttpStatus;
