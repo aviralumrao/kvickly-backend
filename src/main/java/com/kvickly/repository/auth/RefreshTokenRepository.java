@@ -44,5 +44,9 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID
     void revokeDevice(@Param("userId") UUID userId, @Param("deviceId") String deviceId);
 
     @Modifying
+    @Query("UPDATE RefreshToken r SET r.revoked = true WHERE r.tokenHash = :tokenHash AND r.revoked = false")
+    int revokeByHash(@Param("tokenHash") String tokenHash);
+
+    @Modifying
     void deleteByExpiresAtBefore(Instant threshold);
 }
