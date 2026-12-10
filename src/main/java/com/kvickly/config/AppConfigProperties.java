@@ -16,7 +16,8 @@ public record AppConfigProperties(
             @NotBlank String secret,
             long expirationMs,
             int refreshExpirationDays,
-            int sessionExpirationDays
+            int sessionExpirationDays,
+            long replayGraceSeconds
     ) {}
 
     public record Otp(

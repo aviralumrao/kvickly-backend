@@ -15,6 +15,7 @@ import com.kvickly.repository.user.UserRepository;
 import com.kvickly.util.Crypto;
 import com.kvickly.util.Phones;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +26,7 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 @Transactional(readOnly = true)
 public class AuthService implements AuthServiceIntf {
 
@@ -74,6 +76,7 @@ public class AuthService implements AuthServiceIntf {
         String rawRefreshToken = tokenService.generateRefreshToken();
         String tokenHash = Crypto.sha256(rawRefreshToken);
         Instant now = Instant.now();
+        Instant familyExpiresAt = now.plus(Duration.ofDays(props.jwt().sessionExpirationDays()));
         Instant expiresAt = now.plus(Duration.ofDays(props.jwt().refreshExpirationDays()));
 
         RefreshToken refreshToken = new RefreshToken();
@@ -83,6 +86,7 @@ public class AuthService implements AuthServiceIntf {
         refreshToken.setDeviceId(device);
         refreshToken.setExpiresAt(expiresAt);
         refreshToken.setRevoked(false);
+        refreshToken.setFamilyExpiresAt(familyExpiresAt);
         refreshTokenRepository.save(refreshToken);
 
         String accessToken = tokenService.generateAccessToken(user);
@@ -92,9 +96,117 @@ public class AuthService implements AuthServiceIntf {
                 rawRefreshToken,
                 now,
                 expiresAt,
-                now.plus(Duration.ofDays(props.jwt().sessionExpirationDays())),
-                props.jwt().expirationMs() / 1_000,
+                familyExpiresAt,
+                props.jwt().expirationMs() / 1000,
                 user
         );
+    }
+
+    @Override
+    @Transactional
+    public AuthResponseDto refresh(String rawRefreshToken) {
+        if (rawRefreshToken == null || rawRefreshToken.isBlank()) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "REFRESH_TOKEN_INVALID", "Refresh token is invalid");
+        }
+
+        Instant now = Instant.now();
+        RefreshToken token = refreshTokenRepository.lockByHash(Crypto.sha256(rawRefreshToken))
+                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "REFRESH_TOKEN_INVALID", "Refresh token is invalid"));
+
+        if (token.isRevoked()) {
+            if (isReplayWithinGrace(token, now)) {
+                return reissue(token, now);
+            }
+            log.warn("Refresh token reuse detected for family {}", token.getFamilyId());
+            refreshTokenRepository.revokeFamily(token.getFamilyId());
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "REFRESH_TOKEN_REUSED", "Refresh token has been reused");
+        }
+
+        if (!now.isBefore(token.getExpiresAt()) || !now.isBefore(token.getFamilyExpiresAt())) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "REFRESH_TOKEN_EXPIRED", "Refresh token has expired");
+        }
+
+        User user = token.getUser();
+        if (user.getStatus() == Status.SUSPENDED) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "ACCOUNT_SUSPENDED", "Account is suspended");
+        }
+
+        String rawNewToken = tokenService.generateRefreshToken();
+        String newHash = Crypto.sha256(rawNewToken);
+        if (refreshTokenRepository.rotate(token.getId(), newHash, now) == 0) {
+            throw new ApiException(HttpStatus.CONFLICT, "REFRESH_TOKEN_CONFLICT", "Refresh token was already rotated");
+        }
+
+        RefreshToken next = new RefreshToken();
+        next.setUser(user);
+        next.setTokenHash(newHash);
+        next.setFamilyId(token.getFamilyId());
+        next.setDeviceId(token.getDeviceId());
+        next.setFamilyExpiresAt(token.getFamilyExpiresAt());
+        next.setExpiresAt(nextExpiry(now, token.getFamilyExpiresAt()));
+        next.setRevoked(false);
+        refreshTokenRepository.save(next);
+
+        return AuthResponseDto.from(
+                tokenService.generateAccessToken(user),
+                rawNewToken,
+                now,
+                next.getExpiresAt(),
+                token.getFamilyExpiresAt(),
+                props.jwt().expirationMs() / 1000,
+                user
+        );
+    }
+
+    private boolean isReplayWithinGrace(RefreshToken token, Instant now) {
+        return token.getRotatedAt() != null
+                && token.getReplacedByHash() != null
+                && now.isBefore(token.getRotatedAt().plusSeconds(props.jwt().replayGraceSeconds()));
+    }
+
+    private AuthResponseDto reissue(RefreshToken token, Instant now) {
+        RefreshToken successor = refreshTokenRepository.findByTokenHash(token.getReplacedByHash())
+                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "REFRESH_TOKEN_INVALID", "Refresh token is invalid"));
+        if (successor.isRevoked()
+                || !now.isBefore(successor.getExpiresAt())
+                || !now.isBefore(successor.getFamilyExpiresAt())) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "REFRESH_TOKEN_INVALID", "Refresh token is invalid");
+        }
+        User user = token.getUser();
+        if (user.getStatus() == Status.SUSPENDED) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "ACCOUNT_SUSPENDED", "Account is suspended");
+        }
+
+        String rawNewToken = tokenService.generateRefreshToken();
+        String newHash = Crypto.sha256(rawNewToken);
+        if (refreshTokenRepository.rotate(successor.getId(), newHash, now) == 0) {
+            throw new ApiException(HttpStatus.CONFLICT, "REFRESH_TOKEN_CONFLICT", "Refresh token was already rotated");
+        }
+        refreshTokenRepository.updateReplacedByHash(token.getId(), newHash);
+
+        RefreshToken next = new RefreshToken();
+        next.setUser(user);
+        next.setTokenHash(newHash);
+        next.setFamilyId(token.getFamilyId());
+        next.setDeviceId(token.getDeviceId());
+        next.setFamilyExpiresAt(token.getFamilyExpiresAt());
+        next.setExpiresAt(nextExpiry(now, token.getFamilyExpiresAt()));
+        next.setRevoked(false);
+        refreshTokenRepository.save(next);
+
+        return AuthResponseDto.from(
+                tokenService.generateAccessToken(user),
+                rawNewToken,
+                now,
+                next.getExpiresAt(),
+                token.getFamilyExpiresAt(),
+                props.jwt().expirationMs() / 1000,
+                user
+        );
+    }
+
+    private Instant nextExpiry(Instant now, Instant familyExpiresAt) {
+        Instant expiry = now.plus(Duration.ofDays(props.jwt().refreshExpirationDays()));
+        return expiry.isBefore(familyExpiresAt) ? expiry : familyExpiresAt;
     }
 }

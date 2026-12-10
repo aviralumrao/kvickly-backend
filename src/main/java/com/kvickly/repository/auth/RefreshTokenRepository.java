@@ -27,6 +27,15 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID
     void revokeFamily(@Param("familyId") UUID familyId);
 
     @Modifying
+    @Query("UPDATE RefreshToken r SET r.revoked = true, r.rotatedAt = :rotatedAt, r.replacedByHash = :replacedByHash "
+            + "WHERE r.id = :id AND r.revoked = false")
+    int rotate(@Param("id") UUID id, @Param("replacedByHash") String replacedByHash, @Param("rotatedAt") Instant rotatedAt);
+
+    @Modifying
+    @Query("UPDATE RefreshToken r SET r.replacedByHash = :replacedByHash WHERE r.id = :id")
+    void updateReplacedByHash(@Param("id") UUID id, @Param("replacedByHash") String replacedByHash);
+
+    @Modifying
     @Query("UPDATE RefreshToken r SET r.revoked = true WHERE r.user.id = :userId")
     void revokeUser(@Param("userId") UUID userId);
 
