@@ -12,7 +12,6 @@ import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
 
 import java.security.SecureRandom;
-import java.time.Clock;
 import java.time.Instant;
 import java.util.Base64;
 
@@ -22,12 +21,11 @@ public class TokenService implements TokenServiceIntf {
 
     private final JwtEncoder jwtEncoder;
     private final AppConfigProperties props;
-    private final Clock clock;
     private final SecureRandom secureRandom = new SecureRandom();
 
     @Override
     public String generateAccessToken(User user) {
-        Instant now = clock.instant();
+        Instant now = Instant.now();
         Instant expiry = now.plusMillis(props.jwt().expirationMs());
 
         JwtClaimsSet claims = JwtClaimsSet.builder()

@@ -1,7 +1,7 @@
 package com.kvickly.interfaces.auth;
 
-import com.kvickly.service.auth.AuthService;
+import com.kvickly.dto.auth.AuthResponseDto;
 
 public interface AuthServiceIntf {
-    AuthService.AuthResult verifyAndLogin(String rawPhone, String code, String deviceId, String requestedRole);
+    AuthResponseDto verifyAndLogin(String rawPhone, String code, String deviceId, String requestedRole);
 }
