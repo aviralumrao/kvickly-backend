@@ -1,5 +1,6 @@
 package com.kvickly.controller.auth;
 
+import com.kvickly.config.AppConfigProperties;
 import com.kvickly.dto.auth.AuthResponseDto;
 import com.kvickly.dto.auth.OtpRequestDto;
 import com.kvickly.dto.auth.VerifyRequestDto;
@@ -21,6 +22,7 @@ public class AuthController {
 
     private final OtpServiceIntf otpService;
     private final AuthServiceIntf authService;
+    private final AppConfigProperties props;
 
     @PostMapping("/otp/request")
     public ResponseEntity<Void> requestOtp(@Valid @RequestBody OtpRequestDto request) {
@@ -39,7 +41,7 @@ public class AuthController {
 
         ResponseCookie cookie = ResponseCookie.from("refreshToken", response.refreshToken())
                 .httpOnly(true)
-                .secure(true)
+                .secure(props.cookie().refreshSecure())
                 .path("/auth/refresh")
                 .maxAge(Duration.between(response.serverTime(), response.refreshExpiresAt()).getSeconds())
                 .sameSite("Strict")

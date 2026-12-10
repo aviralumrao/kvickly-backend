@@ -8,7 +8,9 @@ import org.springframework.validation.annotation.Validated;
 @ConfigurationProperties(prefix = "app")
 public record AppConfigProperties(
         Jwt jwt,
-        Otp otp
+        Otp otp,
+        Cookie cookie,
+        Sms sms
 ) {
     public record Jwt(
             @NotBlank String secret,
@@ -24,5 +26,16 @@ public record AppConfigProperties(
             long maxAttempts,
             long maxHourly,
             long maxDaily
+    ) {}
+
+    public record Cookie(
+            boolean refreshSecure
+    ) {}
+
+    public record Sms(
+            String provider,
+            String apiKey,
+            String baseUrl,
+            long timeoutSeconds
     ) {}
 }
