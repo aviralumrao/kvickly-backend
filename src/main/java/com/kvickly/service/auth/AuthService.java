@@ -214,6 +214,12 @@ public class AuthService implements AuthServiceIntf {
         refreshTokenRepository.revokeByHash(Crypto.sha256(rawRefreshToken));
     }
 
+    @Override
+    @Transactional
+    public void logoutAll(UUID userId) {
+        refreshTokenRepository.revokeUser(userId);
+    }
+
     private Instant nextExpiry(Instant now, Instant familyExpiresAt) {
         Instant expiry = now.plus(Duration.ofDays(props.jwt().refreshExpirationDays()));
         return expiry.isBefore(familyExpiresAt) ? expiry : familyExpiresAt;
