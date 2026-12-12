@@ -26,7 +26,8 @@ public record AppConfigProperties(
             long cooldownSeconds,
             long maxAttempts,
             long maxHourly,
-            long maxDaily
+            long maxDaily,
+            long maxGlobalDaily
     ) {}
 
     public record Cookie(
@@ -37,6 +38,7 @@ public record AppConfigProperties(
             String provider,
             String apiKey,
             String baseUrl,
-            long timeoutSeconds
+            long timeoutSeconds,
+            long maxDaily
     ) {}
 }

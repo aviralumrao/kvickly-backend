@@ -44,9 +44,12 @@ public class OtpService implements OtpServiceIntf {
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "OTP_RATE_LIMITED", "Too many OTP requests, try again later");
         }
 
+        if(count("otp:global:daily:", Duration.ofDays(1)) > props.sms().maxDaily()){
+            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "SMS_BUDGET_EXCEEDED", "SMS budget is exceeded");
+        }
+
         String code = String.format("%06d", random.nextInt(1000000));
         redis.opsForValue().set(codeKey, hash(phone, code), ttl);
-        redis.delete("otp:attempts:" + phone);
 
         try {
             smsSender.sendSms(phone, "Welcome to Kvickly, the login otp is " + code);
