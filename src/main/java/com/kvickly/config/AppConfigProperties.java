@@ -37,6 +37,7 @@ public record AppConfigProperties(
     public record Sms(
             String provider,
             String apiKey,
+            String webhookSecret,
             String baseUrl,
             long timeoutSeconds,
             long maxDaily
