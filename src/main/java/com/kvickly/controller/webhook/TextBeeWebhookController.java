@@ -22,7 +22,7 @@ import java.util.HexFormat;
 
 @Slf4j
 @RestController
-@RequestMapping("api/v1/webhooks")
+@RequestMapping("/api/v1/webhooks")
 @RequiredArgsConstructor
 public class TextBeeWebhookController {
 
