@@ -12,6 +12,6 @@ public class LogSmsSender implements SmsSender {
 
     @Override
     public void sendSms(String phone, String message) {
-        log.info("SMS to [MASKED]: {}", message);
+        log.info("OTP to [MASKED]: {}", message);
     }
 }
