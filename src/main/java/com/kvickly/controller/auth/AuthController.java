@@ -84,7 +84,7 @@ public class AuthController {
         authService.logout(refreshToken);
         ResponseCookie cookie = ResponseCookie.from(REFRESH_COOKIE, "")
                 .httpOnly(true)
-                .secure(true)
+                .secure(props.cookie().refreshSecure())
                 .path("/auth/refresh")
                 .maxAge(Duration.ZERO)
                 .sameSite("Strict")
