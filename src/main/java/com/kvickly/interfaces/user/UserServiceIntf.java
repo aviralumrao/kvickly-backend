@@ -6,4 +6,6 @@ import java.util.UUID;
 
 public interface UserServiceIntf {
     MeResponseDto getMe(UUID userId);
+
+    MeResponseDto updateName(UUID userId, String name);
 }
