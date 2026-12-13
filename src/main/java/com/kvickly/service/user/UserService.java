@@ -33,4 +33,19 @@ class UserService implements UserServiceIntf {
 
         return userMapper.toMeResponse(user);
     }
+
+    @Override
+    @Transactional
+    public MeResponseDto updateName(UUID userId, String name) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "User not found"));
+
+        if (user.getStatus() == Status.SUSPENDED) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "ACCOUNT_SUSPENDED", "Account is suspended");
+        }
+
+        user.setName(name);
+        User saved = userRepository.save(user);
+        return userMapper.toMeResponse(saved);
+    }
 }
