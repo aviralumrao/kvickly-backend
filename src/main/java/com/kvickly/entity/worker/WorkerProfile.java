@@ -3,7 +3,7 @@ package com.kvickly.entity.worker;
 import com.kvickly.entity.user.User;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-aaimport jakarta.persistence.EnumType;
+import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
@@ -11,13 +11,14 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.MapsId;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
-
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -26,7 +27,9 @@ import java.util.UUID;
 @Entity
 @Table(name = "worker_profiles")
 @Data
+@Builder
 @NoArgsConstructor
+@AllArgsConstructor
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
 public class WorkerProfile {
 
@@ -46,7 +49,7 @@ public class WorkerProfile {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "verification_status", nullable = false, length = 32)
-    private WorkerVerificationStatus verificationStatus = WorkerVerificationStatus.PENDING;
+    private WorkerVerificationStatus verificationStatus = WorkerVerificationStatus.NOT_STARTED;
 
     @Column(nullable = false, length = 16)
     private String gender;
