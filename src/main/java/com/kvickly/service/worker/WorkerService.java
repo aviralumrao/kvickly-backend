@@ -1,0 +1,98 @@
+package com.kvickly.service.worker;
+
+import com.kvickly.dto.worker.CreateWorkerProfileRequestDto;
+import com.kvickly.dto.worker.WorkerProfileResponseDto;
+import com.kvickly.entity.user.Role;
+import com.kvickly.entity.user.Status;
+import com.kvickly.entity.user.User;
+import com.kvickly.entity.worker.WorkerAvailabilityStatus;
+import com.kvickly.entity.worker.WorkerProfile;
+import com.kvickly.entity.worker.WorkerVerificationStatus;
+import com.kvickly.exception.ApiException;
+import com.kvickly.mapper.worker.WorkerProfileMapper;
+import com.kvickly.repository.user.UserRepository;
+import com.kvickly.repository.worker.WorkerProfileRepository;
+import com.kvickly.interfaces.worker.WorkerServiceIntf;
+import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+
+import java.math.BigDecimal;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class WorkerService implements WorkerServiceIntf {
+
+  private final UserRepository userRepository;
+  private final WorkerProfileRepository workerProfileRepository;
+  private final WorkerProfileMapper workerProfileMapper;
+
+  @Override
+  @Transactional
+  public WorkerProfileResponseDto createProfile(
+      UUID userId, CreateWorkerProfileRequestDto request) {
+
+    User user = loadWorker(userId);
+
+    if (user.getStatus() != Status.NOT_STARTED && user.getStatus() != Status.PROFILE_COMPLETED) {
+      throw new ApiException(
+          HttpStatus.FORBIDDEN,
+          "PROFILE_CREATION_NOT_ALLOWED",
+          "Profile creation is only for unverified accounts");
+    }
+
+    if (workerProfileRepository.existsById(userId)) {
+      throw new ApiException(
+          HttpStatus.CONFLICT, "USER_ALREADY_EXISTS", "Worker Profile already exists");
+    }
+
+    user.setName(request.name());
+
+    WorkerProfile profile =
+        WorkerProfile.builder()
+            .user(user)
+            .availabilityStatus(WorkerAvailabilityStatus.OFFLINE)
+            .verificationStatus(WorkerVerificationStatus.PROFILE_COMPLETED)
+            .gender(request.gender())
+            .dateOfBirth(request.dateOfBirth())
+            .profilePictureUrl(request.profilePictureUrl())
+            .alternateMobileNumber(request.alternateMobileNumber())
+            .emailId(request.emailId())
+            .bio(request.bio())
+            .address(request.address())
+            .pincode(request.pincode())
+            .state(request.state())
+            .city(request.city())
+            .rating(BigDecimal.ZERO)
+            .servicesCompleted(0)
+            .servicesRejected(0)
+            .servicesAccepted(0)
+            .totalEarnings(BigDecimal.ZERO)
+            .build();
+
+    WorkerProfile savedProfile = workerProfileRepository.save(profile);
+    return workerProfileMapper.toResponse(savedProfile);
+  }
+
+  public User loadWorker(UUID userId) {
+    User user =
+        userRepository
+            .findById(userId)
+            .orElseThrow(
+                () -> new ApiException(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "User not found"));
+
+    if (user.getStatus() == Status.SUSPENDED) {
+      throw new ApiException(HttpStatus.FORBIDDEN, "ACCOUNT_SUSPENDED", "Account is suspended");
+    }
+
+    if (user.getRole() != Role.WORKER) {
+      throw new ApiException(
+          HttpStatus.FORBIDDEN, "WORKER_ACCOUNT_REQUIRED", "Login as a worker first");
+    }
+
+    return user;
+  }
+}
