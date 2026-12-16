@@ -3,6 +3,8 @@ package com.kvickly.entity.worker;
 import com.kvickly.entity.user.User;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+aaimport jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
@@ -38,11 +40,13 @@ public class WorkerProfile {
     @ToString.Exclude
     private User user;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "availability_status", nullable = false, length = 16)
-    private String availabilityStatus = "OFFLINE";
+    private WorkerAvailabilityStatus availabilityStatus = WorkerAvailabilityStatus.OFFLINE;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "verification_status", nullable = false, length = 32)
-    private String verificationStatus = "PENDING";
+    private WorkerVerificationStatus verificationStatus = WorkerVerificationStatus.PENDING;
 
     @Column(nullable = false, length = 16)
     private String gender;
