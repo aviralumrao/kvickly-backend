@@ -7,12 +7,12 @@ import org.springframework.stereotype.Component;
 @Component
 public class WorkerProfileMapper {
 
-    public WorkerProfileResponseDto toResponse(WorkerProfile profile) {
+    public WorkerProfileResponseDto toResponse(WorkerProfile profile, String profilePictureUrl) {
         return new WorkerProfileResponseDto(
                 profile.getUser().getName(),
                 profile.getGender(),
                 profile.getDateOfBirth(),
-                profile.getProfilePictureUrl(),
+                profilePictureUrl,
                 profile.getAlternateMobileNumber(),
                 profile.getEmailId(),
                 profile.getBio(),

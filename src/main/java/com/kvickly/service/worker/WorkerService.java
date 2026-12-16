@@ -1,6 +1,7 @@
 package com.kvickly.service.worker;
 
 import com.kvickly.dto.worker.CreateWorkerProfileRequestDto;
+import com.kvickly.dto.worker.ProfilePictureResponseDto;
 import com.kvickly.dto.worker.UpdateWorkerProfileRequestDto;
 import com.kvickly.dto.worker.WorkerProfileResponseDto;
 import com.kvickly.entity.user.Role;
@@ -10,6 +11,7 @@ import com.kvickly.entity.worker.WorkerAvailabilityStatus;
 import com.kvickly.entity.worker.WorkerProfile;
 import com.kvickly.entity.worker.WorkerVerificationStatus;
 import com.kvickly.exception.ApiException;
+import com.kvickly.interfaces.storage.StorageServiceIntf;
 import com.kvickly.mapper.worker.WorkerProfileMapper;
 import com.kvickly.repository.user.UserRepository;
 import com.kvickly.repository.worker.WorkerProfileRepository;
@@ -18,7 +20,9 @@ import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.UUID;
 
@@ -30,6 +34,7 @@ public class WorkerService implements WorkerServiceIntf {
     private final UserRepository userRepository;
     private final WorkerProfileRepository workerProfileRepository;
     private final WorkerProfileMapper workerProfileMapper;
+    private final StorageServiceIntf storageService;
 
     @Override
     @Transactional
@@ -51,6 +56,8 @@ public class WorkerService implements WorkerServiceIntf {
                     HttpStatus.CONFLICT, "USER_ALREADY_EXISTS", "Worker Profile already exists");
         }
 
+        String objectKey = storageService.getProfilePictureKey(userId);
+
         user.setName(request.name());
 
         WorkerProfile profile =
@@ -60,7 +67,7 @@ public class WorkerService implements WorkerServiceIntf {
                         .verificationStatus(WorkerVerificationStatus.PROFILE_COMPLETED)
                         .gender(request.gender())
                         .dateOfBirth(request.dateOfBirth())
-                        .profilePictureUrl(request.profilePictureUrl())
+                        .profilePictureUrl(objectKey)
                         .alternateMobileNumber(request.alternateMobileNumber())
                         .emailId(request.emailId())
                         .bio(request.bio())
@@ -76,7 +83,15 @@ public class WorkerService implements WorkerServiceIntf {
                         .build();
 
         WorkerProfile savedProfile = workerProfileRepository.save(profile);
-        return workerProfileMapper.toResponse(savedProfile);
+        return toResponse(savedProfile);
+    }
+
+    @Override
+    @Transactional
+    public ProfilePictureResponseDto uploadProfilePicture(UUID userId, MultipartFile file) throws IOException {
+        loadWorker(userId);
+        String objectKey = storageService.uploadProfilePicture(userId, file);
+        return new ProfilePictureResponseDto(storageService.getPresignedUrl(objectKey));
     }
 
     @Override
@@ -107,7 +122,7 @@ public class WorkerService implements WorkerServiceIntf {
         }
 
         WorkerProfile updatedProfile = workerProfileRepository.save(profile);
-        return workerProfileMapper.toResponse(updatedProfile);
+        return toResponse(updatedProfile);
     }
 
     @Override
@@ -123,7 +138,12 @@ public class WorkerService implements WorkerServiceIntf {
                                                      "Worker profile not found"
                                              ));
 
-        return workerProfileMapper.toResponse(profile);
+        return toResponse(profile);
+    }
+
+    private WorkerProfileResponseDto toResponse(WorkerProfile profile) {
+        return workerProfileMapper.toResponse(
+                profile, storageService.getPresignedUrl(profile.getProfilePictureUrl()));
     }
 
     public User loadWorker(UUID userId) {

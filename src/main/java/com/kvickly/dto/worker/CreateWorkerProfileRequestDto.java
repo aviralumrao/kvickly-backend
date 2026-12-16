@@ -23,11 +23,6 @@ public record CreateWorkerProfileRequestDto(
         @Past
         LocalDate dateOfBirth,
 
-        @NotBlank
-        @Size(max = 2048)
-        @Pattern(regexp = "^https://\\S+$")
-        String profilePictureUrl,
-
         @Pattern(regexp = "^[6-9]\\d{9}$")
         String alternateMobileNumber,
 
