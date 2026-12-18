@@ -5,7 +5,7 @@ import jakarta.validation.constraints.Pattern;
 
 public record UpdateNameRequestDto(
         @NotBlank
-        @Pattern(regexp = "^[\\p{L}\\p{M}]+$", message = "Name must contain only letters")
+        @Pattern(regexp = "/^[a-zA-Z]+([ '-][a-zA-Z]+)*$/", message = "Name must contain only letters")
         String name
 ) {
 }

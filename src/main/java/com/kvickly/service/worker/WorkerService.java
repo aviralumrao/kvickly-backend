@@ -16,6 +16,8 @@ import com.kvickly.mapper.worker.WorkerProfileMapper;
 import com.kvickly.repository.user.UserRepository;
 import com.kvickly.repository.worker.WorkerProfileRepository;
 import com.kvickly.interfaces.worker.WorkerServiceIntf;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Past;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -24,6 +26,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.UUID;
 
 @Service
@@ -35,6 +39,8 @@ public class WorkerService implements WorkerServiceIntf {
     private final WorkerProfileRepository workerProfileRepository;
     private final WorkerProfileMapper workerProfileMapper;
     private final StorageServiceIntf storageService;
+
+    private final Clock clock;
 
     @Override
     @Transactional
@@ -54,6 +60,14 @@ public class WorkerService implements WorkerServiceIntf {
         if (workerProfileRepository.existsById(userId)) {
             throw new ApiException(
                     HttpStatus.CONFLICT, "USER_ALREADY_EXISTS", "Worker Profile already exists");
+        }
+
+        if (checkAge(request.dateOfBirth())) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "INVALID_WORKER_DATE_OF_BIRTH",
+                    "Date of birth does not meet the worker age requirements"
+            );
         }
 
         String objectKey = storageService.getProfilePictureKey(userId);
@@ -84,6 +98,18 @@ public class WorkerService implements WorkerServiceIntf {
 
         WorkerProfile savedProfile = workerProfileRepository.save(profile);
         return toResponse(savedProfile);
+    }
+
+    private boolean checkAge(@NotNull @Past LocalDate dob) {
+        final int MIN_AGE = 18;
+        final int MAX_AGE = 100;
+
+        LocalDate today = LocalDate.now(clock);
+        if (dob.isAfter(today.minusYears(MIN_AGE))
+                || dob.isBefore(today.minusYears(MAX_AGE))) {
+            return false;
+        }
+        return true;
     }
 
     @Override
