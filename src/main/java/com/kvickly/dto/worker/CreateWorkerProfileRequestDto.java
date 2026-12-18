@@ -12,7 +12,7 @@ import java.time.LocalDate;
 public record CreateWorkerProfileRequestDto(
         @NotBlank
         @Size(max = 128)
-        @Pattern(regexp = "^[\\p{L}\\p{M}]+(?:[ '\\u2019-][\\p{L}\\p{M}]+)*$")
+        @Pattern(regexp = "^[\\p{L}][\\p{L}.'-]*(?:\\s+[\\p{L}][\\p{L}.'-]*)*$")
         String name,
 
         @NotBlank
