@@ -44,6 +44,7 @@ AGENTS.md
 # GitHub Copilot
 .github/copilot-instructions.md
 .github/instructions/
+.awb
 
 ### Environment & Secrets ###
 .env

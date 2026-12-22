@@ -35,7 +35,7 @@ services:
     restart: unless-stopped
 
   prometheus:
-    image: prom/prometheus:v2.54.1
+    image: prom/prometheus:v3.17.0
     container_name: kvickly-prometheus-dev
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
@@ -48,10 +48,12 @@ services:
     restart: unless-stopped
 
   postgres-exporter:
-    image: quay.io/prometheuscommunity/postgres-exporter:v0.17.1
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.21.1
     container_name: kvickly-postgres-exporter-dev
+    command:
+      - "--config.file="
+      - "--datasource.uri=postgres:5432/${POSTGRES_DB}?sslmode=disable"
     environment:
-      DATA_SOURCE_URI: postgres:5432/${POSTGRES_DB}?sslmode=disable
       DATA_SOURCE_USER: ${POSTGRES_USER}
       DATA_SOURCE_PASS: ${POSTGRES_PASSWORD}
     depends_on:
@@ -60,7 +62,7 @@ services:
     restart: unless-stopped
 
   redis-exporter:
-    image: oliver006/redis_exporter:v1.55.0
+    image: oliver006/redis_exporter:v1.100.0
     container_name: kvickly-redis-exporter-dev
     environment:
       REDIS_ADDR: redis://redis:6379
@@ -71,7 +73,7 @@ services:
     restart: unless-stopped
 
   grafana:
-    image: grafana/grafana:10.2.0
+    image: grafana/grafana:13.4.1
     container_name: kvickly-grafana-dev
     environment:
       GF_SECURITY_ADMIN_USER: ${GF_SECURITY_ADMIN_USER}
