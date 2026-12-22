@@ -1,4 +1,4 @@
-package com.kvickly.config.security;
+apackage com.kvickly.config.security;
 
 import com.kvickly.config.filter.RateLimitFilter;
 import lombok.RequiredArgsConstructor;
@@ -26,7 +26,7 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter.class)
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/actuator/health/**", "/api/v1/health").permitAll()
+                        .requestMatchers("/actuator/health/**", "/actuator/prometheus", "/api/v1/health").permitAll()
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/auth/otp/**", "/auth/refresh").permitAll()
                         .requestMatchers("/api/v1/webhooks/**", "/error").permitAll()
