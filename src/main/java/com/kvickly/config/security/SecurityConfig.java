@@ -1,4 +1,4 @@
-apackage com.kvickly.config.security;
+package com.kvickly.config.security;
 
 import com.kvickly.config.filter.RateLimitFilter;
 import lombok.RequiredArgsConstructor;
