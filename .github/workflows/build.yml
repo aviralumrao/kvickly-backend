@@ -32,4 +32,6 @@ jobs:
         with:
           context: .
           push: true
-          tags: ghcr.io/aviralumrao/kvickly-backend:${{ github.sha }}
+          tags: |
+            ghcr.io/aviralumrao/kvickly-backend:${{ github.sha }}
+            ghcr.io/aviralumrao/kvickly-backend:latest
