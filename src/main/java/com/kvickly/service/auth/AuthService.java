@@ -43,27 +43,27 @@ public class AuthService implements AuthServiceIntf {
 
         otpService.verify(rawPhone, code);
 
+        Role targetRole = Role.CUSTOMER;
+        if (requestedRole != null && !requestedRole.isBlank()) {
+            targetRole = Role.valueOf(requestedRole.toUpperCase());
+        }
+        final Role finalTargetRole = targetRole;
+
         User user = userRepository.findByPhone(phone).orElseGet(() -> {
-            Role role = Role.CUSTOMER;
-            Status status = Status.ACTIVE;
-
-            if (requestedRole != null) {
-                try {
-                    Role parsedRole = Role.valueOf(requestedRole.toUpperCase());
-                    if (parsedRole == Role.WORKER) {
-                        role = Role.WORKER;
-                        status = Status.PENDING_VERIFICATION;
-                    }
-                } catch (IllegalArgumentException ignored) {
-                }
-            }
-
             User newUser = new User();
             newUser.setPhone(phone);
-            newUser.setRole(role);
-            newUser.setStatus(status);
+            newUser.setRole(finalTargetRole);
+            newUser.setStatus(Status.ACTIVE);
             return userRepository.save(newUser);
         });
+
+        if (requestedRole != null && !requestedRole.isBlank()) {
+            Role parsedRole = Role.valueOf(requestedRole.toUpperCase());
+            if (user.getRole() != parsedRole) {
+                user.setRole(parsedRole);
+                user = userRepository.save(user);
+            }
+        }
 
         if (user.getStatus() == Status.SUSPENDED) {
             throw new ApiException(HttpStatus.FORBIDDEN, "ACCOUNT_SUSPENDED", "Account is suspended");
