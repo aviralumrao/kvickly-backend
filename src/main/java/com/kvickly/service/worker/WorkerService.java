@@ -49,14 +49,6 @@ public class WorkerService implements WorkerServiceIntf {
 
         User user = loadWorker(userId);
 
-        if (user.getStatus() != Status.PENDING_VERIFICATION) {
-            throw new ApiException(
-                    HttpStatus.CONFLICT,
-                    "PROFILE_CREATION_NOT_ALLOWED",
-                    "Profile creation is only for unverified accounts"
-            );
-        }
-
         if (workerProfileRepository.existsById(userId)) {
             throw new ApiException(
                     HttpStatus.CONFLICT, "USER_ALREADY_EXISTS", "Worker Profile already exists");
