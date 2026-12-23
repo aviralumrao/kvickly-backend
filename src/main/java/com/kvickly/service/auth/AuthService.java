@@ -41,7 +41,7 @@ public class AuthService implements AuthServiceIntf {
     public AuthResponseDto verifyAndLogin(String rawPhone, String code, String deviceId, String requestedRole) {
         String phone = Phones.norm(rawPhone);
 
-        otpService.verify(phone, code);
+        otpService.verify(rawPhone, code);
 
         User user = userRepository.findByPhone(phone).orElseGet(() -> {
             Role role = Role.CUSTOMER;
