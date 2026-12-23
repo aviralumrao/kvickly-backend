@@ -62,7 +62,7 @@ public class WorkerService implements WorkerServiceIntf {
                     HttpStatus.CONFLICT, "USER_ALREADY_EXISTS", "Worker Profile already exists");
         }
 
-        if (checkAge(request.dateOfBirth())) {
+        if (!checkAge(request.dateOfBirth())) {
             throw new ApiException(
                     HttpStatus.BAD_REQUEST,
                     "INVALID_WORKER_DATE_OF_BIRTH",
