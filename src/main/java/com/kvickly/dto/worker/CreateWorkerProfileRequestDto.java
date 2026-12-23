@@ -31,10 +31,12 @@ public record CreateWorkerProfileRequestDto(
         String emailId,
 
         @Size(max = 500, message = "Bio cannot exceed 500 characters")
+        @Pattern(regexp = "^[\\p{L}\\p{N}\\p{P}\\p{Z}\\n]*$", message = "Bio can only contain letters, numbers, punctuation, and spaces")
         String bio,
 
         @NotBlank(message = "Address is required")
         @Size(max = 200, message = "Address cannot exceed 200 characters")
+        @Pattern(regexp = "^[\\p{L}\\p{N}\\p{P}\\p{Z}]*$", message = "Address can only contain letters, numbers, punctuation, and spaces")
         String address,
 
         @NotBlank(message = "Pincode is required")

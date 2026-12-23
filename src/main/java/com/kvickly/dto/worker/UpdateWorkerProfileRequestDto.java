@@ -13,6 +13,7 @@ public record UpdateWorkerProfileRequestDto(
         String emailId,
 
         @Size(max = 500, message = "Bio cannot exceed 500 characters")
+        @Pattern(regexp = "^[\\p{L}\\p{N}\\p{P}\\p{Z}\\n]*$", message = "Bio can only contain letters, numbers, punctuation, and spaces")
         String bio
 ) {
 }
