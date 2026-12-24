@@ -13,7 +13,7 @@ import java.util.UUID;
 public class WorkerVerificationService {
 
     public InitiateVerificationResponse initiateDigiLocker(UUID workerId) {
-
+        throw new UnsupportedOperationException("Not implemented yet");
     }
 
     public VerificationStatusResponse completeVerification(
@@ -21,7 +21,6 @@ public class WorkerVerificationService {
             UUID verificationId,
             CompleteVerificationRequest request
     ) {
-
     }
 
     public VerificationStatusResponse getLatestVerification(UUID workerId) {
