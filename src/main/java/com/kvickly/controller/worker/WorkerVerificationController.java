@@ -3,7 +3,7 @@ package com.kvickly.controller.worker;
 import com.kvickly.dto.worker.CompleteVerificationRequest;
 import com.kvickly.dto.worker.InitiateVerificationResponse;
 import com.kvickly.dto.worker.VerificationStatusResponse;
-import com.kvickly.service.worker.WorkerVerificationService;
+import com.kvickly.interfaces.worker.WorkerVerificationServiceIntf;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -26,7 +26,7 @@ import java.util.UUID;
 @PreAuthorize("hasRole('WORKER')")
 class WorkerVerificationController {
 
-    private final WorkerVerificationService workerVerificationService;
+    private final WorkerVerificationServiceIntf workerVerificationService;
 
     @PostMapping("/digilocker")
     @ResponseStatus(HttpStatus.CREATED)

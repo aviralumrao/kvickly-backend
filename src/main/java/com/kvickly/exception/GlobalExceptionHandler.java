@@ -7,6 +7,8 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 import software.amazon.awssdk.core.exception.SdkException;
 
 import java.io.IOException;
@@ -59,6 +61,30 @@ public class GlobalExceptionHandler {
         );
         problem.setTitle("File Error");
         problem.setProperty("code", "FILE_READ_ERROR");
+        return problem;
+    }
+
+    @ExceptionHandler(RestClientResponseException.class)
+    public ProblemDetail handleRestClientResponseException(RestClientResponseException ex) {
+        log.error("External service call failed with status {}", ex.getStatusCode());
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_GATEWAY,
+                "External service request failed"
+        );
+        problem.setTitle("Upstream Error");
+        problem.setProperty("code", "UPSTREAM_SERVICE_ERROR");
+        return problem;
+    }
+
+    @ExceptionHandler(RestClientException.class)
+    public ProblemDetail handleRestClientException(RestClientException ex) {
+        log.error("External service call failed", ex);
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_GATEWAY,
+                "External service unavailable"
+        );
+        problem.setTitle("Upstream Error");
+        problem.setProperty("code", "UPSTREAM_SERVICE_ERROR");
         return problem;
     }
 }
